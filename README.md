@@ -74,14 +74,30 @@ Le bundle CommonJS unique est **pré-construit et commité** : l'app ne
 charge pas de second chunk. Les modules fournis par l'app
 (`@opencode/plugin/gui`, `solid-js`, `effect`) restent externes.
 
+## Protocole d'ouverture
+
+Ouvrir, **observer**, acquitter : la demande n'est acquittée qu'une fois
+l'onglet visible dans `ctx.tabs.list()` — un échec silencieux (clé de
+serveur fausse, session disparue) ne consomme pas la demande, qui est
+retentée à la passe suivante puis abandonnée avec un toast d'erreur
+après 5 tentatives.
+
+Côté serveur, une demande pour une session inexistante est refusée
+(`accepted: false`, `reason: "session inconnue"`) ; la vérification
+elle-même est tolérante aux pannes — si elle ne peut pas s'exécuter, la
+demande est acceptée et la GUI sait signaler une ouverture qui
+n'aboutit pas.
+
 ## Limites connues
 
-- l'acquittement ne vérifie pas que l'onglet s'est réellement ouvert ;
-- une demande pour une session inexistante est acceptée puis consommée ;
-- la file n'a ni limite ni expiration (à surveiller sans client GUI) ;
-- le polling est fixe (1 s), l'événement `changed` n'est pas consommé ;
-- la clé de serveur est devinée (session montée ou `sidecar`) : non
+- la clé de serveur est suggérée par la demande (champ `server`
+  optionnel), sinon devinée (session montée ou `sidecar`) : non
   éprouvé en multi-serveurs ;
+- le polling reste la voie fiable (2 s) ; l'événement `changed` n'est
+  consommé qu'en appoint, le client web ne consommant pas toujours les
+  événements de plugin ;
+- les requêtes RPC sont relatives à la page : le plugin doit tourner sur
+  le serveur auquel le client est connecté ;
 - API GUI **expérimentale** (`./gui-experimental`) : les signatures
   peuvent bouger entre versions d'OpenCode.
 

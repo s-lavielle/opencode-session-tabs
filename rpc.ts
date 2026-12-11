@@ -14,20 +14,25 @@ import { Rpc } from "@opencode/plugin/rpc"
 export const SessionTabs = Rpc.define({
   id: "session-tabs",
   methods: {
-    // Demande d'ouverture d'onglet pour une session.
+    // Demande d'ouverture d'onglet pour une session. `server` (facultatif)
+    // donne la clé du serveur côté client ; sans elle, la GUI la devine.
     request: {
       input: {
         type: "object",
         properties: {
           sessionID: { type: "string" },
           focus: { type: "boolean" },
+          server: { type: "string" },
         },
         required: ["sessionID"],
         additionalProperties: false,
       },
       output: {
         type: "object",
-        properties: { accepted: { type: "boolean" } },
+        properties: {
+          accepted: { type: "boolean" },
+          reason: { type: "string" },
+        },
         required: ["accepted"],
         additionalProperties: false,
       },
