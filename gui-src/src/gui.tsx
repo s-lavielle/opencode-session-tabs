@@ -126,17 +126,6 @@ export default Plugin.define({
     const timer = setInterval(() => void poll(), POLL_MS)
     void poll()
 
-    // Relance sur l'événement `changed` du RPC, quand le client le
-    // consomme — le polling reste la voie fiable (le client web ne
-    // consomme pas toujours les événements de plugin).
-    let unsubscribe: (() => void) | undefined
-    try {
-      const data = ctx.servers.get(resolveServer() ?? "")?.data
-      unsubscribe = data?.on?.("rpc.session-tabs.changed", () => void poll())
-    } catch {
-      /* événements indisponibles : le polling suffit */
-    }
-
     // Relecture à la demande, depuis la palette de commandes.
     ctx.add(
       Command,
@@ -147,13 +136,6 @@ export default Plugin.define({
       }),
     )
 
-    return () => {
-      clearInterval(timer)
-      try {
-        unsubscribe?.()
-      } catch {
-        /* rien à nettoyer */
-      }
-    }
+    return () => clearInterval(timer)
   },
 })

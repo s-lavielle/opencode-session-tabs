@@ -16,10 +16,6 @@
 //   apparu, puis acquitte.
 import { Plugin } from "@opencode/plugin"
 import { SessionTabs } from "./rpc"
-import { execFile } from "node:child_process"
-import { promisify } from "node:util"
-
-const exec = promisify(execFile)
 
 type TabRequest = {
   id: string
@@ -46,31 +42,26 @@ const MAX_QUEUE = 50
 // Forme d'un identifiant de session OpenCode.
 const SESSION_ID = /^ses_[A-Za-z0-9]+$/
 
-// Une session demandée existe-t-elle ? `null` = vérification impossible
-// (CLI absente, serveur injoignable) : la demande est alors acceptée —
-// la GUI sait signaler une ouverture qui n'aboutit pas.
-async function sessionExists(sessionID: string): Promise<boolean | null> {
-  if (!SESSION_ID.test(sessionID)) return false
-  try {
-    const { stdout } = await exec("opencode", ["api", "get", `/api/session/${sessionID}`], {
-      timeout: 10_000,
-    })
-    const parsed = JSON.parse(stdout || "{}")
-    return parsed?.data?.id === sessionID
-  } catch (err) {
-    // 404 explicite = la session n'existe pas. Tout le reste (CLI
-    // absente, service injoignable) = vérification impossible : la
-    // demande est acceptée — la GUI sait signaler une ouverture qui
-    // n'aboutit pas.
-    const e = err as { stdout?: string; stderr?: string }
-    const out = `${e?.stdout ?? ""}${e?.stderr ?? ""}`
-    return out.includes("SessionNotFoundError") ? false : null
-  }
-}
-
 export default Plugin.define({
   id: "session-tabs",
   async setup(ctx) {
+    // Une session demandée existe-t-elle ? `null` = vérification
+    // impossible (erreur autre que « inconnue ») : la demande est alors
+    // acceptée — la GUI sait signaler une ouverture qui n'aboutit pas.
+    // Forme observée du refus : `ctx.session.get` rejette avec
+    // `{ _tag: "Session.NotFoundError", sessionID }` — le point compte,
+    // une détection « SessionNotFoundError » ne matcherait jamais.
+    const sessionExists = async (sessionID: string): Promise<boolean | null> => {
+      if (!SESSION_ID.test(sessionID)) return false
+      try {
+        await ctx.session.get({ sessionID })
+        return true
+      } catch (err) {
+        const e = err as { _tag?: string }
+        const text = `${e?._tag ?? ""} ${String(err)} ${JSON.stringify(err)}`
+        return text.includes("Session.NotFoundError") ? false : null
+      }
+    }
     // File des demandes d'ouverture — seule source de vérité. Persistée
     // pour survivre à un redémarrage du serveur pendant qu'une session
     // attend l'ouverture de son onglet.

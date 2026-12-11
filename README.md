@@ -74,6 +74,16 @@ Le bundle CommonJS unique est **pré-construit et commité** : l'app ne
 charge pas de second chunk. Les modules fournis par l'app
 (`@opencode/plugin/gui`, `solid-js`, `effect`) restent externes.
 
+### Forme du plugin
+
+Le plugin se charge en **répertoire local** : `index.ts` (serveur),
+`rpc.ts` (contrat) et `gui-experimental.cjs` (GUI) à la racine. C'est la
+forme qui fait annoncer les trois features (`server`, `rpc`, `gui`) par
+le serveur — l'ajout d'un `package.json` avec `exports` les fait
+déclarer autrement par le chargeur et masque `rpc`. La forme **paquet
+npm** (avec ses entrées compilées) viendra le jour d'une publication :
+`opencode plugin add`.
+
 ## Protocole d'ouverture
 
 Ouvrir, **observer**, acquitter : la demande n'est acquittée qu'une fois
@@ -93,9 +103,9 @@ n'aboutit pas.
 - la clé de serveur est suggérée par la demande (champ `server`
   optionnel), sinon devinée (session montée ou `sidecar`) : non
   éprouvé en multi-serveurs ;
-- le polling reste la voie fiable (2 s) ; l'événement `changed` n'est
-  consommé qu'en appoint, le client web ne consommant pas toujours les
-  événements de plugin ;
+- le polling est la voie unique (2 s) : les événements RPC (`changed`)
+  ne sont pas consommés — leur nom n'est pas vérifiable de façon
+  reproductible côté client ;
 - les requêtes RPC sont relatives à la page : le plugin doit tourner sur
   le serveur auquel le client est connecté ;
 - API GUI **expérimentale** (`./gui-experimental`) : les signatures
